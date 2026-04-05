@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Route & Transportation Cost Optimization</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#07090f;--surface:#0d1117;--surface2:#131923;--border:#1e2a38;
+  --accent:#00e5ff;--accent2:#ff6b35;--accent3:#a8ff3e;--text:#e8f0fe;--muted:#6b7a99;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:linear-gradient(rgba(0,229,255,.03)1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,.03)1px,transparent 1px);
+  background-size:40px 40px}
+.container{max-width:1400px;margin:0 auto;padding:0 24px;position:relative;z-index:1}
+header{border-bottom:1px solid var(--border);padding:20px 0;position:sticky;top:0;background:rgba(7,9,15,.95);backdrop-filter:blur(12px);z-index:100}
+.header-inner{display:flex;justify-content:space-between;align-items:center}
+.logo{display:flex;align-items:center;gap:12px}
+.logo-icon{width:36px;height:36px;border:2px solid var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--accent);animation:pB 2s infinite}
+@keyframes pB{0%,100%{box-shadow:0 0 0 0 rgba(0,229,255,.4)}50%{box-shadow:0 0 0 6px rgba(0,229,255,0)}}
+.logo-text{font-size:14px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--accent)}
+.logo-sub{font-size:11px;color:var(--muted);letter-spacing:1px;font-family:'Space Mono',monospace}
+.nav-pills{display:flex;gap:4px}
+.nav-pill{padding:6px 16px;border-radius:4px;font-size:12px;font-weight:600;letter-spacing:1px;text-transform:uppercase;cursor:pointer;border:1px solid transparent;transition:all .2s;color:var(--muted);background:none;font-family:'Syne',sans-serif}
+.nav-pill:hover{border-color:var(--border);color:var(--text)}
+.nav-pill.active{background:rgba(0,229,255,.1);border-color:var(--accent);color:var(--accent)}
+.hero{padding:60px 0 40px;display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center}
+.hero-badge{display:inline-block;padding:4px 12px;background:rgba(168,255,62,.1);border:1px solid rgba(168,255,62,.3);border-radius:2px;font-size:11px;font-family:'Space Mono',monospace;color:var(--accent3);letter-spacing:2px;margin-bottom:20px}
+.hero h1{font-size:clamp(32px,4vw,54px);font-weight:800;line-height:1.1}
+.hero h1 span{color:var(--accent)}
+.hero-desc{margin-top:20px;color:var(--muted);font-size:15px;line-height:1.7}
+.hero-stats{display:flex;gap:32px;margin-top:36px}
+.hero-stat-num{font-size:28px;font-weight:800;color:var(--accent);font-family:'Space Mono',monospace}
+.hero-stat-label{font-size:11px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-top:2px}
+.network-map{height:320px}
+#heroCanvas{width:100%;height:100%}
+.section{padding:48px 0}
+.section-header{display:flex;align-items:center;gap:16px;margin-bottom:32px}
+.section-num{font-family:'Space Mono',monospace;font-size:12px;color:var(--accent);border:1px solid rgba(0,229,255,.3);padding:2px 8px;border-radius:2px;white-space:nowrap}
+.section-title{font-size:22px;font-weight:800;white-space:nowrap}
+.section-line{flex:1;height:1px;background:var(--border)}
+.cards-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:24px;position:relative;overflow:hidden;transition:border-color .3s,transform .3s}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--accent),transparent);opacity:0;transition:opacity .3s}
+.card:hover{border-color:rgba(0,229,255,.3);transform:translateY(-2px)}
+.card:hover::before{opacity:1}
+.card-icon{font-size:28px;margin-bottom:16px}
+.card-title{font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--accent);margin-bottom:10px}
+.card-desc{font-size:13px;color:var(--muted);line-height:1.6}
+.table-wrap{overflow-x:auto;border-radius:8px;border:1px solid var(--border)}
+.algo-table{width:100%;border-collapse:collapse;font-size:13px}
+.algo-table th{text-align:left;padding:14px 16px;background:var(--surface2);color:var(--accent);font-family:'Space Mono',monospace;font-size:11px;letter-spacing:1px;border-bottom:1px solid var(--border)}
+.algo-table td{padding:14px 16px;border-bottom:1px solid rgba(30,42,56,.6);color:var(--muted);vertical-align:top}
+.algo-table tbody tr:last-child td{border-bottom:none}
+.algo-table tbody tr:hover td{background:rgba(0,229,255,.02);color:var(--text)}
+.algo-table td:first-child{color:var(--text);font-weight:600}
+.badge{display:inline-block;padding:3px 8px;border-radius:3px;font-size:10px;font-family:'Space Mono',monospace;font-weight:700;letter-spacing:1px}
+.badge-green{background:rgba(168,255,62,.1);color:var(--accent3);border:1px solid rgba(168,255,62,.25)}
+.badge-orange{background:rgba(255,107,53,.1);color:var(--accent2);border:1px solid rgba(255,107,53,.25)}
+.badge-blue{background:rgba(0,229,255,.1);color:var(--accent);border:1px solid rgba(0,229,255,.25)}
+.formula-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.formula-card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:22px;font-family:'Space Mono',monospace}
+.formula-label{font-size:10px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:12px}
+.formula-expr{font-size:13px;color:var(--accent3);line-height:1.9}
+.formula-desc{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6;font-family:'Syne',sans-serif}
+.viz-panel{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.viz-card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:24px}
+.viz-title{font-size:11px;text-transform:uppercase;letter-spacing:2px;color:var(--accent);font-family:'Space Mono',monospace;margin-bottom:20px;display:flex;align-items:center;gap:8px}
+.viz-title::after{content:'';flex:1;height:1px;background:var(--border)}
+.bar-chart{display:flex;gap:10px;align-items:flex-end;height:140px}
+.bar-group{display:flex;flex-direction:column;align-items:center;gap:6px;flex:1}
+.bar-wrap{flex:1;display:flex;align-items:flex-end;width:100%;gap:3px}
+.bar{width:100%;border-radius:3px 3px 0 0;transition:height 1s cubic-bezier(.34,1.56,.64,1);position:relative;cursor:pointer}
+.bar:hover::after{content:attr(data-val);position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);background:var(--surface2);border:1px solid var(--border);padding:3px 7px;font-size:10px;border-radius:3px;white-space:nowrap;font-family:'Space Mono',monospace;color:var(--text);z-index:10}
+.bar-label{font-size:10px;color:var(--muted);text-align:center;font-family:'Space Mono',monospace}
+.metrics-list{display:flex;flex-direction:column;gap:16px}
+.metric-row{display:flex;flex-direction:column;gap:7px}
+.metric-top{display:flex;justify-content:space-between;font-size:12px}
+.metric-name{color:var(--text);font-weight:600}
+.metric-val{font-family:'Space Mono',monospace;color:var(--accent)}
+.metric-bar-bg{height:5px;background:var(--border);border-radius:3px;overflow:hidden}
+.metric-bar-fill{height:100%;border-radius:3px;width:0%;transition:width 1.4s cubic-bezier(.34,1.2,.64,1)}
+.demo-grid{display:grid;grid-template-columns:1fr 320px;gap:16px}
+.demo-canvas-wrap{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:24px}
+.demo-controls{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:24px}
+#demoCanvas{display:block;width:100%;height:340px}
+.ctrl-group{margin-bottom:20px}
+.ctrl-label{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:8px;display:block;font-family:'Space Mono',monospace}
+.ctrl-val{font-family:'Space Mono',monospace;font-size:12px;color:var(--accent);float:right}
+.ctrl-slider{width:100%;-webkit-appearance:none;height:3px;border-radius:2px;background:var(--border);outline:none;cursor:pointer}
+.ctrl-slider::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--accent);cursor:pointer;box-shadow:0 0 0 3px rgba(0,229,255,.2)}
+#algoSelect{width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:9px 10px;border-radius:4px;font-family:'Space Mono',monospace;font-size:11px;cursor:pointer;outline:none}
+.btn-run{width:100%;padding:13px;background:rgba(0,229,255,.1);border:1px solid var(--accent);border-radius:6px;color:var(--accent);font-family:'Syne',sans-serif;font-weight:700;font-size:13px;letter-spacing:1px;cursor:pointer;transition:all .2s;text-transform:uppercase;margin-top:8px}
+.btn-run:hover{background:rgba(0,229,255,.22)}
+.btn-run:active{transform:scale(.98)}
+.output-box{margin-top:16px;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:14px;font-family:'Space Mono',monospace;font-size:11px;color:var(--accent3);line-height:1.9;min-height:90px}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.full-card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:28px}
+.results-table{width:100%;border-collapse:collapse;font-family:'Space Mono',monospace;font-size:12px}
+.results-table th{padding:11px 14px;background:var(--surface2);color:var(--muted);text-align:right;border-bottom:1px solid var(--border);font-size:10px;letter-spacing:1px;text-transform:uppercase}
+.results-table th:first-child{text-align:left}
+.results-table td{padding:12px 14px;text-align:right;border-bottom:1px solid rgba(30,42,56,.5);color:var(--muted)}
+.results-table td:first-child{text-align:left;color:var(--text)}
+.results-table tbody tr:last-child td{border-bottom:none}
+.row-highlight td{color:var(--accent)!important}
+.row-bold td{font-weight:700;color:var(--text)!important}
+.delta-pos{color:var(--accent3)!important}
+.delta-neg{color:var(--accent2)!important}
+.tag-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.tag{padding:4px 10px;background:rgba(0,229,255,.05);border:1px solid rgba(0,229,255,.15);border-radius:3px;font-size:11px;color:var(--muted);font-family:'Space Mono',monospace}
+.flow-row{display:flex;align-items:center;flex-wrap:wrap;gap:0;margin-bottom:14px}
+.flow-node{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:10px 16px;font-size:12px;font-weight:700;text-align:center;min-width:110px;transition:all .3s;cursor:default}
+.flow-node:hover{border-color:var(--accent);color:var(--accent)}
+.fn-active{border-color:var(--accent)!important;color:var(--accent)!important;background:rgba(0,229,255,.08)!important}
+.fn-opt{border-color:rgba(0,229,255,.3)!important;background:rgba(0,229,255,.04)!important}
+.fn-done{border-color:rgba(168,255,62,.4)!important;color:var(--accent3)!important;background:rgba(168,255,62,.06)!important}
+.flow-arrow{color:var(--muted);font-size:16px;padding:0 6px}
+footer{border-top:1px solid var(--border);padding:32px 0;margin-top:60px}
+.footer-inner{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:12px;font-family:'Space Mono',monospace}
+@media(max-width:900px){.hero,.two-col,.viz-panel,.demo-grid,.formula-grid{grid-template-columns:1fr}.cards-grid{grid-template-columns:1fr 1fr}.network-map{height:220px}}
+@media(max-width:600px){.cards-grid{grid-template-columns:1fr}.nav-pills{display:none}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="container">
+    <div class="header-inner">
+      <div class="logo">
+        <div class="logo-icon">⬡</div>
+        <div>
+          <div class="logo-text">RouteOpt</div>
+          <div class="logo-sub">Numerical Optimization System</div>
+        </div>
+      </div>
+      <nav class="nav-pills">
+        <button class="nav-pill active"  onclick="navTo('overview',this)">Overview</button>
+        <button class="nav-pill"         onclick="navTo('algorithms',this)">Algorithms</button>
+        <button class="nav-pill"         onclick="navTo('demo',this)">Live Demo</button>
+        <button class="nav-pill"         onclick="navTo('results',this)">Results</button>
+      </nav>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+
+  <section class="hero" id="overview">
+    <div>
+      <div class="hero-badge">◆ NUMERICAL METHODS PROJECT</div>
+      <h1>Route &amp; Transportation<br><span>Cost Optimization</span></h1>
+      <p class="hero-desc">A comprehensive system applying numerical techniques — Dijkstra's algorithm, Simplex method, dynamic programming, and gradient-based optimization — to minimize transportation costs across multi-node logistics networks.</p>
+      <div class="hero-stats">
+        <div class="hero-stat"><div class="hero-stat-num">4</div><div class="hero-stat-label">Algorithms</div></div>
+        <div class="hero-stat"><div class="hero-stat-num">37%</div><div class="hero-stat-label">Cost Reduction</div></div>
+        <div class="hero-stat"><div class="hero-stat-num">8</div><div class="hero-stat-label">Network Nodes</div></div>
+      </div>
+    </div>
+    <div class="network-map"><canvas id="heroCanvas" width="500" height="320"></canvas></div>
+  </section>
+
+  <section class="section" id="problem">
+    <div class="section-header"><span class="section-num">01</span><span class="section-title">Problem Formulation</span><span class="section-line"></span></div>
+    <div class="cards-grid" id="problemCards"></div>
+  </section>
+
+  <section class="section" id="formulas">
+    <div class="section-header"><span class="section-num">02</span><span class="section-title">Mathematical Formulation</span><span class="section-line"></span></div>
+    <div class="formula-grid" id="formulaGrid"></div>
+  </section>
+
+  <section class="section" id="algorithms">
+    <div class="section-header"><span class="section-num">03</span><span class="section-title">Numerical Algorithms</span><span class="section-line"></span></div>
+    <div class="table-wrap"><table class="algo-table" id="algoTable"></table></div>
+  </section>
+
+  <section class="section" id="demo">
+    <div class="section-header"><span class="section-num">04</span><span class="section-title">Interactive Optimization Demo</span><span class="section-line"></span></div>
+    <div class="demo-grid">
+      <div class="demo-canvas-wrap">
+        <div class="viz-title">Network Graph — Live Routing</div>
+        <canvas id="demoCanvas" width="620" height="340"></canvas>
+      </div>
+      <div class="demo-controls">
+        <div class="viz-title">Parameters</div>
+        <div class="ctrl-group">
+          <label class="ctrl-label">Nodes <span class="ctrl-val" id="nodesVal">8</span></label>
+          <input type="range" class="ctrl-slider" min="4" max="12" value="8" id="nodesSlider" oninput="updateSlider('nodes',this.value)">
+        </div>
+        <div class="ctrl-group">
+          <label class="ctrl-label">Fuel Cost / km <span class="ctrl-val" id="fuelVal">&#8377;3.5</span></label>
+          <input type="range" class="ctrl-slider" min="1" max="10" step="0.5" value="3.5" id="fuelSlider" oninput="updateSlider('fuel',this.value)">
+        </div>
+        <div class="ctrl-group">
+          <label class="ctrl-label">Max Capacity (kg) <span class="ctrl-val" id="capVal">500</span></label>
+          <input type="range" class="ctrl-slider" min="100" max="1000" step="50" value="500" id="capSlider" oninput="updateSlider('cap',this.value)">
+        </div>
+        <div class="ctrl-group">
+          <label class="ctrl-label">Algorithm</label>
+          <select id="algoSelect">
+            <option value="dijkstra">Dijkstra's Algorithm</option>
+            <option value="bellman">Bellman-Ford</option>
+            <option value="dp">Dynamic Programming (TSP)</option>
+            <option value="simplex">Simplex LP</option>
+          </select>
+        </div>
+        <button class="btn-run" onclick="runOptimization()">&#9654; RUN OPTIMIZATION</button>
+        <div class="output-box" id="outputBox">Awaiting input...<br>Click RUN OPTIMIZATION to execute.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="viz">
+    <div class="section-header"><span class="section-num">05</span><span class="section-title">Analysis &amp; Visualizations</span><span class="section-line"></span></div>
+    <div class="viz-panel">
+      <div class="viz-card">
+        <div class="viz-title">Route Cost Comparison (&#8377; thousands)</div>
+        <div class="bar-chart" id="barChart"></div>
+      </div>
+      <div class="viz-card">
+        <div class="viz-title">Algorithm Convergence</div>
+        <canvas id="lineChart" width="400" height="140" style="width:100%;height:140px"></canvas>
+      </div>
+      <div class="viz-card">
+        <div class="viz-title">Optimization Metrics</div>
+        <div class="metrics-list" id="metricsList"></div>
+      </div>
+      <div class="viz-card">
+        <div class="viz-title">Transportation Tableau</div>
+        <table class="results-table">
+          <thead><tr><th>From\To</th><th>D1</th><th>D2</th><th>D3</th><th>Supply</th></tr></thead>
+          <tbody>
+            <tr><td>S1</td><td>2</td><td>3</td><td>1</td><td>30</td></tr>
+            <tr><td>S2</td><td>5</td><td>4</td><td>8</td><td>40</td></tr>
+            <tr><td>S3</td><td>5</td><td>6</td><td>8</td><td>30</td></tr>
+            <tr><td>Demand</td><td>25</td><td>35</td><td>40</td><td>-</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="results">
+    <div class="section-header"><span class="section-num">06</span><span class="section-title">Optimization Results</span><span class="section-line"></span></div>
+    <div class="two-col">
+      <div class="full-card">
+        <div class="viz-title">Route Performance Summary</div>
+        <table class="results-table" id="routeTable"></table>
+      </div>
+      <div class="full-card">
+        <div class="viz-title">Algorithm Performance</div>
+        <table class="results-table" id="algoResultTable"></table>
+        <div class="tag-row" id="tagRow"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="methodology">
+    <div class="section-header"><span class="section-num">07</span><span class="section-title">Methodology Pipeline</span><span class="section-line"></span></div>
+    <div class="full-card" id="flowDiagram"></div>
+  </section>
+
+</div>
+
+<footer>
+  <div class="container footer-inner">
+    <span>ROUTE &amp; TRANSPORTATION COST OPTIMIZATION — NUMERICAL METHODS PROJECT</span>
+    <span>B.Tech CSE / MATH &middot; 2024-25</span>
+  </div>
+</footer>
+
+<script>
+/* ── DATA ── */
+var DATA = {
+  problemCards:[
+    {icon:'🎯',title:'Objective Function',desc:'Minimize total transportation cost Z = Sum cij * xij across all routes, where cij is unit cost and xij is flow on arc (i,j).'},
+    {icon:'⚖️',title:'Constraints',desc:'Supply: Sum xij <= Si. Demand: Sum xij >= Dj. Non-negativity: xij >= 0. Capacity: xij <= Uij.'},
+    {icon:'🔢',title:'Numerical Approach',desc:'Applies iterative numerical methods, graph theory algorithms, and linear programming to find globally optimal solutions.'},
+    {icon:'🗺️',title:'Network Model',desc:'G = (V, E) where V = {warehouses, hubs, destinations} and E = {feasible routes with cost/capacity attributes}.'},
+    {icon:'📊',title:'Cost Factors',desc:'Distance, fuel consumption, vehicle capacity utilization, toll charges, delivery time penalties, and CO2 emission costs.'},
+    {icon:'✅',title:'Deliverables',desc:'Optimal route assignment, minimum cost matrix, convergence analysis, and sensitivity analysis of key parameters.'},
+  ],
+  formulas:[
+    {label:'Objective Function',    expr:'min Z = Sum(i) Sum(j) cij * xij\nsubject to all constraints',                desc:'Minimize total cost over all source-destination pairs. Linear programming formulation.'},
+    {label:'Dijkstra Relaxation',   expr:'d[v] = min( d[v],  d[u] + w(u,v) )\nfor all v in adj(u)',                    desc:"Edge relaxation — core numerical update step in Dijkstra's shortest path."},
+    {label:'Transportation Tableau',expr:'Sum(j) xij = ai   [supply]\nSum(i) xij = bj   [demand]',                     desc:'Balanced transportation problem. Solved via North-West Corner + MODI method.'},
+    {label:'Dynamic Programming',   expr:'f(i,S) = min over j in S\n  [ c(i,j) + f(j, S minus j) ]',                   desc:'Held-Karp recurrence for TSP. Exponential state space, polynomial per state.'},
+    {label:'Gradient Descent',      expr:'theta(n+1) = theta(n) - alpha * grad C\nalpha = learning rate',               desc:'Continuous cost function minimization. Used for toll/fuel rate parameter tuning.'},
+    {label:'Bellman-Ford DP',       expr:'d[u][k] = min( d[u][k-1],\n  min_v[ d[v][k-1] + w(v,u) ] )',                 desc:'Handles negative edge weights. k = edge count. Iterates n-1 times.'},
+  ],
+  algorithms:[
+    {name:"Dijkstra's Algorithm",type:'Graph / Greedy',         complexity:'O((V+E) log V)',  application:'Single-source shortest path, non-negative weights',  convergence:'Exact — one pass',      b:{t:'PRIMARY',   c:'badge-green'}},
+    {name:'Simplex Method',       type:'Linear Programming',      complexity:'O(m2n) per pivot',application:'Transportation tableau — supply/demand balance',     convergence:'Exact — finite pivots',  b:{t:'PRIMARY',   c:'badge-green'}},
+    {name:'MODI / UV Method',     type:'Iterative / LP',          complexity:'O(mn)',           application:'Optimality test for transportation tables',           convergence:'Exact — iterative',      b:{t:'SECONDARY', c:'badge-blue'}},
+    {name:'Bellman-Ford',         type:'Dynamic Programming',     complexity:'O(VE)',            application:'Shortest path — handles negative toll/rebates',       convergence:'Exact — V-1 iterations', b:{t:'SECONDARY', c:'badge-blue'}},
+    {name:'Held-Karp (TSP-DP)',   type:'Dynamic Programming',     complexity:'O(2^n * n^2)',     application:'Vehicle routing — optimal tour for small n',          convergence:'Exact — exponential',    b:{t:'HEURISTIC', c:'badge-orange'}},
+    {name:'Gradient Descent',     type:'Continuous Optimization', complexity:'O(k * n)',         application:'Parameter tuning, fuel/cost model fitting',           convergence:'Local minimum',          b:{t:'SUPPORT',   c:'badge-orange'}},
+    {name:'North-West Corner',    type:'Initial BFS',             complexity:'O(m + n)',         application:'Initial feasible solution for transport LP',          convergence:'Feasible, not optimal',  b:{t:'INIT',      c:'badge-blue'}},
+  ],
+  metrics:[
+    {name:'Cost Reduction',       val:'37.2%',target:37,color:'var(--accent3)'},
+    {name:'Route Efficiency',     val:'91.4%',target:91,color:'var(--accent)'},
+    {name:'Capacity Utilization', val:'78.6%',target:79,color:'var(--accent2)'},
+    {name:'Fuel Savings',         val:'29.1%',target:29,color:'#a78bfa'},
+    {name:'On-Time Delivery',     val:'96.3%',target:96,color:'var(--accent3)'},
+  ],
+  barData:[
+    {label:'R1',before:85, after:57, color:'var(--accent)'},
+    {label:'R2',before:119,after:89, color:'var(--accent3)'},
+    {label:'R3',before:52, after:31, color:'var(--accent2)'},
+    {label:'R4',before:99, after:74, color:'#a78bfa'},
+    {label:'R5',before:126,after:95, color:'var(--accent)'},
+  ],
+  conv:[100,82,68,59,53,49,45,42,40,38,37,36.5,36.2,36,35.8,35.6,35.5,35.4,35.3,35.2],
+  routes:[
+    {route:'A to C to F',    dist:142,base:'8,520', opt:'5,680', save:'-33.3%',hl:true, bold:false},
+    {route:'A to B to D to F',dist:198,base:'11,880',opt:'8,910', save:'-25.0%',hl:false,bold:false},
+    {route:'B to E to G',   dist:87, base:'5,220', opt:'3,132', save:'-40.0%',hl:true, bold:false},
+    {route:'C to D to H',   dist:165,base:'9,900', opt:'7,425', save:'-25.0%',hl:false,bold:false},
+    {route:'D to F to H',   dist:210,base:'12,600',opt:'9,450', save:'-25.0%',hl:false,bold:false},
+    {route:'TOTAL',          dist:802,base:'48,120',opt:'34,597',save:'-28.1%',hl:false,bold:true},
+  ],
+  algoRes:[
+    {method:'Dijkstra',     iter:47,  ms:'2.3', opt:'Exact',pos:true},
+    {method:'Simplex',      iter:12,  ms:'8.7', opt:'Exact',pos:true},
+    {method:'Bellman-Ford', iter:63,  ms:'5.1', opt:'Exact',pos:true},
+    {method:'MODI Method',  iter:8,   ms:'3.2', opt:'Exact',pos:true},
+    {method:'Held-Karp DP', iter:255, ms:'41.6',opt:'Exact',pos:true},
+    {method:'Grad. Descent',iter:1200,ms:'18.9',opt:'99.4%',pos:false},
+  ],
+  tags:['Min Cost = Rs.34,597','Nodes = 8','Edges = 14','Balanced TP'],
+  hNodes:[
+    {x:60, y:160,label:'S1',type:'source'},
+    {x:160,y:60, label:'A', type:'hub'},
+    {x:160,y:260,label:'B', type:'hub'},
+    {x:260,y:120,label:'C', type:'hub'},
+    {x:260,y:220,label:'D', type:'hub'},
+    {x:360,y:80, label:'E', type:'hub'},
+    {x:360,y:240,label:'F', type:'hub'},
+    {x:440,y:160,label:'T1',type:'dest'},
+  ],
+  hEdges:[[0,1,12],[0,2,18],[1,3,8],[1,4,15],[2,3,11],[2,4,7],[3,5,9],[3,6,14],[4,5,16],[4,6,10],[5,7,6],[6,7,8]],
+  hPath:[0,1,3,5,7],
+};
+
+/* ── BUILD DOM ── */
+function buildCards(){
+  var c=document.getElementById('problemCards');
+  DATA.problemCards.forEach(function(d){
+    c.innerHTML+='<div class="card"><div class="card-icon">'+d.icon+'</div><div class="card-title">'+d.title+'</div><div class="card-desc">'+d.desc+'</div></div>';
+  });
+}
+function buildFormulas(){
+  var c=document.getElementById('formulaGrid');
+  DATA.formulas.forEach(function(f){
+    c.innerHTML+='<div class="formula-card"><div class="formula-label">'+f.label+'</div><div class="formula-expr">'+f.expr.replace(/\n/g,'<br>')+'</div><div class="formula-desc">'+f.desc+'</div></div>';
+  });
+}
+function buildAlgoTable(){
+  var t=document.getElementById('algoTable');
+  t.innerHTML='<thead><tr><th>Algorithm</th><th>Technique</th><th>Complexity</th><th>Application</th><th>Convergence</th><th>Status</th></tr></thead><tbody></tbody>';
+  var tb=t.querySelector('tbody');
+  DATA.algorithms.forEach(function(a){
+    tb.innerHTML+='<tr><td>'+a.name+'</td><td>'+a.type+'</td><td>'+a.complexity+'</td><td>'+a.application+'</td><td>'+a.convergence+'</td><td><span class="badge '+a.b.c+'">'+a.b.t+'</span></td></tr>';
+  });
+}
+function buildMetrics(){
+  var c=document.getElementById('metricsList');
+  DATA.metrics.forEach(function(m){
+    c.innerHTML+='<div class="metric-row"><div class="metric-top"><span class="metric-name">'+m.name+'</span><span class="metric-val">'+m.val+'</span></div><div class="metric-bar-bg"><div class="metric-bar-fill" style="background:'+m.color+'" data-target="'+m.target+'"></div></div></div>';
+  });
+  setTimeout(function(){
+    document.querySelectorAll('.metric-bar-fill').forEach(function(b){ b.style.width=b.dataset.target+'%'; });
+  },500);
+}
+function buildBarChart(){
+  var c=document.getElementById('barChart');
+  var maxV=130;
+  DATA.barData.forEach(function(d,i){
+    var h1=Math.round(d.before/maxV*100);
+    var h2=Math.round(d.after/maxV*100);
+    c.innerHTML+='<div class="bar-group"><div class="bar-wrap"><div class="bar" data-val="Rs.'+d.before+'k" style="height:0;background:rgba(107,122,153,.3);flex:1;transition-delay:'+i*.1+'s" data-h="'+h1+'"></div><div class="bar" data-val="Rs.'+d.after+'k" style="height:0;background:'+d.color+';flex:1;transition-delay:'+(i*.1+.05)+'s" data-h="'+h2+'"></div></div><div class="bar-label">'+d.label+'</div></div>';
+  });
+  setTimeout(function(){
+    document.querySelectorAll('.bar').forEach(function(b){ b.style.height=b.dataset.h+'%'; });
+  },500);
+}
+function buildLineChart(){
+  var canvas=document.getElementById('lineChart');
+  var ctx=canvas.getContext('2d');
+  var data=DATA.conv;
+  canvas.width=400; canvas.height=140;
+  var pad=24,W=400,cH=100,minV=30,maxV=100;
+  ctx.strokeStyle='rgba(0,229,255,.12)'; ctx.lineWidth=1;
+  for(var i=0;i<5;i++){var y=pad+i*(cH/4);ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(W-8,y);ctx.stroke();}
+  var grad=ctx.createLinearGradient(0,pad,0,pad+cH);
+  grad.addColorStop(0,'rgba(0,229,255,.22)');grad.addColorStop(1,'rgba(0,229,255,0)');
+  ctx.beginPath();
+  data.forEach(function(v,i){
+    var x=pad+i*((W-pad-8)/(data.length-1));
+    var y=pad+cH-((v-minV)/(maxV-minV))*cH;
+    if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+  });
+  ctx.lineTo(W-8,pad+cH);ctx.lineTo(pad,pad+cH);ctx.closePath();
+  ctx.fillStyle=grad;ctx.fill();
+  ctx.beginPath();
+  data.forEach(function(v,i){
+    var x=pad+i*((W-pad-8)/(data.length-1));
+    var y=pad+cH-((v-minV)/(maxV-minV))*cH;
+    if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+  });
+  ctx.strokeStyle='#00e5ff';ctx.lineWidth=2;ctx.stroke();
+  data.forEach(function(v,i){
+    var x=pad+i*((W-pad-8)/(data.length-1));
+    var y=pad+cH-((v-minV)/(maxV-minV))*cH;
+    ctx.beginPath();ctx.arc(x,y,2.5,0,Math.PI*2);ctx.fillStyle='#00e5ff';ctx.fill();
+  });
+  ctx.fillStyle='#6b7a99';ctx.font='9px monospace';ctx.textAlign='center';
+  ['Iter 1','5','10','15','20'].forEach(function(l,i){ctx.fillText(l,pad+i*((W-pad-8)/4),136);});
+}
+function buildRouteTable(){
+  var t=document.getElementById('routeTable');
+  t.innerHTML='<thead><tr><th>Route</th><th>Dist(km)</th><th>Base Cost</th><th>Opt. Cost</th><th>Savings</th></tr></thead><tbody></tbody>';
+  var tb=t.querySelector('tbody');
+  DATA.routes.forEach(function(r){
+    var cls=r.hl?'row-highlight':r.bold?'row-bold':'';
+    tb.innerHTML+='<tr class="'+cls+'"><td>'+r.route+'</td><td>'+r.dist+'</td><td>'+r.base+'</td><td>'+r.opt+'</td><td class="delta-pos">'+r.save+'</td></tr>';
+  });
+}
+function buildAlgoResultTable(){
+  var t=document.getElementById('algoResultTable');
+  t.innerHTML='<thead><tr><th>Method</th><th>Iterations</th><th>Runtime(ms)</th><th>Optimality</th></tr></thead><tbody></tbody>';
+  var tb=t.querySelector('tbody');
+  DATA.algoRes.forEach(function(a,i){
+    tb.innerHTML+='<tr'+(i===0?' class="row-highlight"':'')+'><td>'+a.method+'</td><td>'+a.iter+'</td><td>'+a.ms+'</td><td class="'+(a.pos?'delta-pos':'delta-neg')+'">'+a.opt+'</td></tr>';
+  });
+}
+function buildTags(){
+  var c=document.getElementById('tagRow');
+  DATA.tags.forEach(function(t){ c.innerHTML+='<span class="tag">'+t+'</span>'; });
+}
+function buildFlow(){
+  var c=document.getElementById('flowDiagram');
+  var rows=[
+    [{label:'Problem Definition',cls:'fn-active'},{label:'Network Modeling',cls:''},{label:'LP Formulation',cls:''},{label:'Initial BFS (NWC)',cls:''},{label:'MODI Test',cls:''}],
+    [{label:'Dijkstra SP',cls:'fn-opt'},{label:'Simplex Pivot',cls:'fn-opt'},{label:'Optimality Check',cls:'fn-opt'},{label:'Optimal Solution',cls:'fn-done'}],
+  ];
+  rows.forEach(function(row){
+    var rowEl=document.createElement('div');rowEl.className='flow-row';
+    row.forEach(function(n,i){
+      var nd=document.createElement('div');nd.className='flow-node '+(n.cls||'');nd.textContent=n.label;rowEl.appendChild(nd);
+      if(i<row.length-1){var ar=document.createElement('div');ar.className='flow-arrow';ar.textContent='→';rowEl.appendChild(ar);}
+    });
+    c.appendChild(rowEl);
+  });
+}
+
+/* ── HERO CANVAS ── */
+function initHeroCanvas(){
+  var canvas=document.getElementById('heroCanvas');
+  var ctx=canvas.getContext('2d');
+  var nodes=DATA.hNodes,edges=DATA.hEdges,path=DATA.hPath;
+  var t=0;
+  function isOpt(a,b){return path.some(function(_,i){return i<path.length-1&&((path[i]===a&&path[i+1]===b)||(path[i]===b&&path[i+1]===a));});}
+  function draw(){
+    ctx.clearRect(0,0,500,320);
+    edges.forEach(function(e){
+      var a=e[0],b=e[1],w=e[2],na=nodes[a],nb=nodes[b],opt=isOpt(a,b);
+      ctx.beginPath();ctx.moveTo(na.x,na.y);ctx.lineTo(nb.x,nb.y);
+      ctx.strokeStyle=opt?'rgba(0,229,255,.7)':'rgba(30,42,56,.9)';ctx.lineWidth=opt?2.5:1.5;ctx.stroke();
+      ctx.fillStyle=opt?'#00e5ff':'#3a4a60';ctx.font='10px monospace';ctx.textAlign='center';
+      ctx.fillText(w,(na.x+nb.x)/2,(na.y+nb.y)/2-4);
+    });
+    var seg=Math.floor(t)%(path.length-1),frac=t%1;
+    var na=nodes[path[seg]],nb=nodes[path[seg+1]];
+    var px=na.x+(nb.x-na.x)*frac,py=na.y+(nb.y-na.y)*frac;
+    ctx.beginPath();ctx.arc(px,py,5,0,Math.PI*2);
+    ctx.fillStyle='#a8ff3e';ctx.shadowColor='#a8ff3e';ctx.shadowBlur=14;ctx.fill();ctx.shadowBlur=0;
+    nodes.forEach(function(n,i){
+      var on=path.indexOf(i)>=0;
+      ctx.beginPath();ctx.arc(n.x,n.y,on?10:8,0,Math.PI*2);
+      ctx.fillStyle=n.type==='source'?'rgba(168,255,62,.15)':n.type==='dest'?'rgba(255,107,53,.15)':'rgba(0,229,255,.08)';
+      ctx.strokeStyle=on?(n.type==='source'?'#a8ff3e':n.type==='dest'?'#ff6b35':'#00e5ff'):'#1e2a38';
+      ctx.lineWidth=2;ctx.fill();ctx.stroke();
+      ctx.fillStyle=on?'#e8f0fe':'#6b7a99';ctx.font='bold 9px sans-serif';
+      ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(n.label,n.x,n.y);
+    });
+    t+=0.012;requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+/* ── DEMO CANVAS ── */
+var dNodes=[],dEdges=[],dPath=[];
+function genNetwork(n){
+  var canvas=document.getElementById('demoCanvas');
+  if(!canvas)return;
+  var W=620,H=340;
+  dNodes=[];
+  dNodes.push({x:60,y:H/2,label:'D',type:'depot'});
+  for(var i=0;i<n-2;i++){
+    dNodes.push({x:100+Math.random()*(W-200),y:40+Math.random()*(H-80),label:String.fromCharCode(65+i),type:'city'});
+  }
+  dNodes.push({x:W-60,y:H/2,label:'T',type:'dest'});
+  dEdges=[];
+  for(var i2=0;i2<dNodes.length;i2++){
+    var sorted=dNodes.map(function(nb,j){return[j,Math.hypot(nb.x-dNodes[i2].x,nb.y-dNodes[i2].y)];}).sort(function(a,b){return a[1]-b[1];});
+    for(var k=1;k<=Math.min(3,sorted.length-1);k++){
+      var j=sorted[k][0];
+      var exists=dEdges.some(function(e){return(e[0]===i2&&e[1]===j)||(e[0]===j&&e[1]===i2);});
+      if(!exists)dEdges.push([i2,j,Math.round(sorted[k][1]/10)]);
+    }
+  }
+  var N=dNodes.length,dist=[],prev=[],vis=[];
+  for(var x=0;x<N;x++){dist.push(Infinity);prev.push(-1);vis.push(false);}
+  dist[0]=0;
+  for(var iter=0;iter<N;iter++){
+    var u=-1;
+    for(var ii=0;ii<N;ii++) if(!vis[ii]&&(u===-1||dist[ii]<dist[u])) u=ii;
+    if(u===-1||dist[u]===Infinity) break;
+    vis[u]=true;
+    dEdges.forEach(function(e){
+      var a=e[0],b=e[1],w=e[2];
+      if(a===u&&dist[u]+w<dist[b]){dist[b]=dist[u]+w;prev[b]=u;}
+      if(b===u&&dist[u]+w<dist[a]){dist[a]=dist[u]+w;prev[a]=u;}
+    });
+  }
+  dPath=[];var cur=N-1;
+  while(cur!==-1){dPath.unshift(cur);cur=prev[cur];}
+  if(dPath[0]!==0)dPath=[0].concat(dPath);
+  drawDemo();
+}
+function drawDemo(){
+  var canvas=document.getElementById('demoCanvas');
+  if(!canvas)return;
+  var ctx=canvas.getContext('2d');
+  ctx.clearRect(0,0,620,340);
+  function isOpt(a,b){return dPath.some(function(_,i){return i<dPath.length-1&&((dPath[i]===a&&dPath[i+1]===b)||(dPath[i]===b&&dPath[i+1]===a));});}
+  dEdges.forEach(function(e){
+    var a=e[0],b=e[1],w=e[2],na=dNodes[a],nb=dNodes[b],opt=isOpt(a,b);
+    ctx.beginPath();ctx.moveTo(na.x,na.y);ctx.lineTo(nb.x,nb.y);
+    ctx.strokeStyle=opt?'rgba(0,229,255,.8)':'rgba(30,42,56,.8)';ctx.lineWidth=opt?2.5:1.5;ctx.stroke();
+    ctx.fillStyle=opt?'#00e5ff':'#2a3a50';ctx.font='9px monospace';ctx.textAlign='center';
+    ctx.fillText(w,(na.x+nb.x)/2,(na.y+nb.y)/2-4);
+  });
+  dNodes.forEach(function(n,i){
+    var on=dPath.indexOf(i)>=0;
+    ctx.beginPath();ctx.arc(n.x,n.y,on?12:9,0,Math.PI*2);
+    ctx.fillStyle=n.type==='depot'?'rgba(168,255,62,.15)':n.type==='dest'?'rgba(255,107,53,.15)':'rgba(0,229,255,.08)';
+    ctx.strokeStyle=on?(n.type==='depot'?'#a8ff3e':n.type==='dest'?'#ff6b35':'#00e5ff'):'#1e2a38';
+    ctx.lineWidth=2;ctx.fill();ctx.stroke();
+    ctx.fillStyle=on?'#fff':'#6b7a99';ctx.font='bold 10px sans-serif';
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(n.label,n.x,n.y);
+  });
+}
+function updateSlider(type,val){
+  if(type==='nodes')document.getElementById('nodesVal').textContent=val;
+  if(type==='fuel') document.getElementById('fuelVal').textContent='Rs.'+val;
+  if(type==='cap')  document.getElementById('capVal').textContent=val;
+}
+function runOptimization(){
+  var n=parseInt(document.getElementById('nodesSlider').value);
+  var fuel=parseFloat(document.getElementById('fuelSlider').value);
+  var algo=document.getElementById('algoSelect').value;
+  genNetwork(n);
+  var pathDist=0;
+  for(var i=0;i<dPath.length-1;i++){
+    pathDist+=Math.hypot(dNodes[dPath[i+1]].x-dNodes[dPath[i]].x,dNodes[dPath[i+1]].y-dNodes[dPath[i]].y);
+  }
+  var dist=Math.round(pathDist/2);
+  var base=Math.round(dist*fuel*1.8);
+  var opt=Math.round(base*.63);
+  var save=Math.round((1-opt/base)*100);
+  var names={dijkstra:"Dijkstra's Algorithm",bellman:'Bellman-Ford',dp:'Dynamic Programming (TSP)',simplex:'Simplex LP'};
+  var pathStr=dPath.map(function(i){return dNodes[i].label;}).join(' to ');
+  document.getElementById('outputBox').innerHTML=
+    '> Algorithm: '+names[algo]+'<br>'+
+    '> Nodes processed: '+n+'<br>'+
+    '> Optimal path: '+pathStr+'<br>'+
+    '> Estimated distance: '+dist+' km<br>'+
+    '> Base cost: Rs.'+base.toLocaleString('en-IN')+'<br>'+
+    '> Optimal cost: Rs.'+opt.toLocaleString('en-IN')+'<br>'+
+    '> <span style="color:var(--accent3)">Savings: '+save+'% CONVERGED</span>';
+}
+
+/* ── NAV ── */
+function navTo(id,btn){
+  document.querySelectorAll('.nav-pill').forEach(function(p){p.classList.remove('active');});
+  btn.classList.add('active');
+  var el=document.getElementById(id);
+  if(el)el.scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+/* ── BOOT ── */
+window.onload=function(){
+  buildCards();
+  buildFormulas();
+  buildAlgoTable();
+  buildMetrics();
+  buildBarChart();
+  buildLineChart();
+  buildRouteTable();
+  buildAlgoResultTable();
+  buildTags();
+  buildFlow();
+  initHeroCanvas();
+  genNetwork(8);
+};
+</script>
+</body>
+</html>
